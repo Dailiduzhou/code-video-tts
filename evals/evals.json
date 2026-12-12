@@ -1,0 +1,43 @@
+{
+  "skill_name": "code-video-tts",
+  "evals": [
+    {
+      "id": 1,
+      "name": "v4-配音并体检",
+      "prompt": "code-video-master 已经给我出了 build/tts.srt，帮我配上旁白，然后看看有没有哪句语速太快或放不下。",
+      "expected_output": "产出 build/tts/timeline.wav + report.json + aligned.srt；体检报告列出 speed>1.15 或 status=overflow 的段落，并给出建议放宽到的秒数；没有告警时明确说音频能按时间轴落位。",
+      "files": ["evals/fixtures/sample.tts.srt"],
+      "assertions": [
+        { "text": "默认走原版 v4（.venv-gsv + gsv_srt.py），不是 MLX", "passed": null, "evidence": "" },
+        { "text": "产出目录里有 timeline.wav、report.json、aligned.srt、segments/", "passed": null, "evidence": "" },
+        { "text": "report.json 的 sample_rate 是 48000", "passed": null, "evidence": "" },
+        { "text": "体检脚本对 speed>1.15 或 status=overflow 的段落给出建议时长", "passed": null, "evidence": "" },
+        { "text": "没有告警时退出码 0，有告警时退出码 1", "passed": null, "evidence": "" }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "放宽时长后走缓存重跑",
+      "prompt": "体检说第 3 句加速到 1.22 倍了，帮我放宽时长再合成一次，别重新合成全部。",
+      "expected_output": "改 script.yaml 对应段落的 duration → 重跑 build-timeline 出新的 tts.srt → 重跑 TTS；只改时间轴时片段缓存命中，不重新合成（耗时接近纯模型加载）。",
+      "files": ["evals/fixtures/sample.tts.srt"],
+      "assertions": [
+        { "text": "建议时长按 duration×speed（语速回到 1.0 的自然长度）再加余量算", "passed": null, "evidence": "" },
+        { "text": "重跑 TTS 后 segments/ 里的片段文件复用（缓存按内容哈希）", "passed": null, "evidence": "" },
+        { "text": "新的 report.json 里该段 speed 降到 1.15 以下或 status 变成 synth", "passed": null, "evidence": "" }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "mlx-快速预览",
+      "prompt": "先快速听个大概，用最快的路线合成一下。",
+      "expected_output": "走 OminiX-MLX v2（--mlx），32 kHz；说明它用的是 v2 SoVITS + 少样本克隆，音色和可懂度不如 v4，只适合预览。",
+      "files": ["evals/fixtures/sample.tts.srt"],
+      "assertions": [
+        { "text": "脚本覆盖了 HOME 和 GPT_SOVITS_MODEL_DIR", "passed": null, "evidence": "" },
+        { "text": "report.json 的 sample_rate 是 32000", "passed": null, "evidence": "" },
+        { "text": "回复里说明了 MLX 路线的音质局限", "passed": null, "evidence": "" }
+      ]
+    }
+  ]
+}
